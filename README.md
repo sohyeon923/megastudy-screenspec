@@ -147,15 +147,15 @@ cp _screenspec-starter.html 새프로젝트_화면정의서.html
 
 | 쓰는 것 | 예 | ✗ 쓰지 않는 것 |
 |---|---|---|
-| 조건 1개 | `항목 0개 → [보내기] 비활성` | `IF 항목 0개 THEN …` |
+| 조건 1개 | `공지 0개 → 빈 상태 안내 표시` | `IF 공지 0개 THEN …` |
 | 조건이 겹침 | `입력 변경 + [뒤로] [탭] → 확인 줄` | — |
 | 조건 2개 이상 | 조건 / 결과 표 | 줄글로 이어 쓰기 |
 | 소제목 | `<strong>소제목</strong>` | `■ 소제목` |
-| 버튼 | `[탭]` `[보내기]` | 탭/탭하기 |
+| 버튼 | `[탭]` `[검색]` | 탭/탭하기 |
 | 화면 문구 | `"저장되었습니다"` | 저장되었습니다 |
 | 바뀌는 값 | `%오늘%` `%항목 수%` | `오늘`, `n개` |
 | 컴포넌트 | `알림 팝업 (Toast)` | Toast 만 |
-| 다른 화면 참조 | `SCR-AI-TRAY-005` (자동 바로가기) | 이름 또는 번호 |
+| 다른 화면 참조 | `SCR-NOTICE-002` (자동 바로가기) | 이름 또는 번호 |
 
 ### 금지
 
@@ -177,22 +177,22 @@ window.SCREENSPEC = {
   readonly: false,                 // 전달본은 true
   baseViewport: "pc",
   checklist: ["빈 상태", "로딩", "오류"],
-  style: { idScheme: "SCR-AI-TRAY-{3자리 번호}" },
+  style: { idScheme: "SCR-NOTICE-{3자리 번호}" },
   screens: [{
-    id: "SCR-AI-TRAY-005",
-    name: "AI 패널 기본",
-    path: ["교재 뷰어", "AI 패널"],
+    id: "SCR-NOTICE-001",
+    name: "공지 목록",
+    path: ["고객센터", "공지사항"],
     specs: [
       { anno: "overview", title: "화면 개요", defs: [
-        { t: "AI 를 사용한 적 있는 사용자가 아이콘을 누르면 바로 열리는 기본 화면" },
-        { t: "<strong>진입</strong> : SCR-AI-TRAY-001 의 AI 아이콘 [탭]" }
+        { t: "등록된 공지를 최신순으로 보여 주는 화면" },
+        { t: "<strong>진입</strong> : 고객센터 메뉴의 [공지사항] [탭]" }
       ]},
-      { n: 1, target: "1", anno: "flow", title: "AI 서비스 선택", flowTo: "SCR-AI-TRAY-006", defs: [
-        { t: "기본값 : 마지막 선택 서비스" },
-        { kind: "table", head: ["조건", "결과"], rows: [
-          ["로그인 상태",      "바로 사용"],
-          ["로그아웃 상태",    "SCR-AI-TRAY-003 (외부 로그인 안내)"],
-          ["구글 Gemini 선택", "외부 브라우저 전용 (제안)"]
+      { n: 1, target: "1", anno: "flow", title: "검색", flowTo: "SCR-NOTICE-002", defs: [
+        { t: "제목으로 검색 · 안내 문구 \"제목 검색\"" },
+        { kind: "table", head: ["조건", "[검색] 결과"], rows: [
+          ["맞는 공지 있음", "목록에 해당 공지만 표시"],
+          ["맞는 공지 없음", "검색 결과 없음 (SCR-NOTICE-002)"],
+          ["검색어 없음",    "전체 목록 표시"]
         ]}
       ]}
     ]
@@ -224,8 +224,8 @@ node scripts/inline.js %파일명%.html
 
 **1. 파일명에 버전 태그 추가**
 ```
-AI연동_보내기도구_화면정의서.html
-  → AI연동_보내기도구_화면정의서_v1.0_YYYYMMDD.html
+공지사항_화면정의서.html
+  → 공지사항_화면정의서_v1.0_YYYYMMDD.html
 ```
 작업본은 계속 수정되므로 **확정 시점의 사본** 이 별도로 남아야 합니다.
 
