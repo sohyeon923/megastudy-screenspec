@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- ▶ 새 기획을 시작할 때 고치는 곳은 다섯 군데입니다. 파일에서 「▶ 고치는 곳」 을 찾으세요.
+     1 제목   2 화면 모양(CSS)   3 화면 그리기   4 프로토타입 동작 · 시나리오   5 화면 설명(SCREENSPEC)
+     「공통 기능」 이라고 적힌 곳은 모든 기획이 같이 쓰므로 고치지 않습니다. 지금 들어 있는 공지사항 화면은 예시입니다. -->
+<!-- ▶ 고치는 곳 1 : 제목 -->
+<title>%프로젝트명% 화면정의서</title>
+<style>
+  /* ▶ 고치는 곳 2 : 화면 모양. 색 · 여백은 아래 변수만 쓴다. .ss-pc 가 붙으면 PC · 태블릿, 없으면 모바일 */
+  :root{
+    --navy:#302e42;--ink:#191f28;--sub:#4e5968;--mute:#6b7684;--dis:#b0b8c1;
+    --line:#e5e8eb;--line-2:#d1d6db;--bg:#f2f4f6;--ac:#5b4cd2;
+    --s1:4px;--s2:8px;--s4:16px;--r:8px}
+  .viewer{position:relative;height:820px;overflow:hidden;background:#fff;font-size:14px;line-height:1.5;color:var(--ink);display:flex;flex-direction:column}
+  .ss-sheet:not(.ss-pc) .viewer{height:800px}
+  .viewer button{font:inherit;color:inherit;height:40px;padding:0 var(--s4);border:1px solid var(--line-2);border-radius:var(--r);background:#fff;white-space:nowrap}
+  .viewer button.pri{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:600}
+  .bar{flex:none;height:56px;display:flex;align-items:center;gap:var(--s4);padding:0 var(--s4);background:var(--navy);color:#fff;font-size:16px;font-weight:600}
+  .bar button{height:32px;background:transparent;border-color:rgba(255,255,255,.4);font-size:14px;font-weight:400}
+  .body{flex:1;min-height:0;overflow:auto;width:100%;max-width:860px;margin:0 auto;padding:24px var(--s4)}
+  .find{display:flex;gap:var(--s2);margin-bottom:var(--s4)}
+  .find .in{flex:1;min-width:0;height:40px;display:flex;align-items:center;padding:0 var(--s4);border:1px solid var(--line-2);border-radius:var(--r);color:var(--mute)}
+  .find input{width:100%;border:0;outline:0;background:none;font:inherit;color:var(--ink)}
+  .cats{display:flex;gap:var(--s2);margin-bottom:var(--s4);width:max-content}
+  .cats .on,.opts .on{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:600}
+  .ss-sheet:not(.ss-pc) .cats .tab,.ss-sheet.ss-pc .cats .filter{display:none}
+  .row{display:flex;align-items:center;gap:var(--s4);min-height:56px;padding:0 var(--s2);border-bottom:1px solid var(--line)}
+  .row b{flex:1;min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row i{font-style:normal;color:var(--ac);font-size:12px;font-weight:600}.row small{color:var(--mute);font-size:12px}
+  .empty{padding:96px 0;text-align:center;color:var(--sub)}.empty p{margin:0 0 var(--s4)}
+  .post h4{margin:0 0 var(--s1);font-size:20px}.post small{color:var(--mute)}.post p{margin:24px 0;line-height:1.8}
+  .dim{position:absolute;inset:0;background:rgba(25,31,40,.4)}
+  .bsheet{position:absolute;left:0;right:0;bottom:0;padding:24px var(--s4) var(--s4);background:#fff;border-radius:16px 16px 0 0}
+  .bsheet h4{margin:0 0 var(--s4);font-size:16px}.opts{display:flex;gap:var(--s2);margin-bottom:24px}.bsheet .pri{width:100%}
+
+  /* ████ 공통 기능 : 여기부터는 고치지 않는다 ████ */
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:#fff;-webkit-font-smoothing:antialiased}
+  .ss-sheet{padding:0!important} /* 이미지로 내보낼 때도 같은 자리를 쓰도록 항상 0 */
+  svg{display:block;flex:none}
+  /* 해당 보기에 없는 화면을 열었을 때의 안내 */
+  .monote{display:none}
+  .ss-sheet.ss-pc .only .viewer,.ss-sheet:not(.ss-pc) .ponly .viewer{display:none}
+  .ss-sheet.ss-pc .only .monote,.ss-sheet:not(.ss-pc) .ponly .monote{display:flex;height:800px;align-items:center;justify-content:center;text-align:center;padding:0 var(--s4);color:var(--sub);font-size:14px;line-height:1.7}
+
+  /* ========== 6. 화면 ID 바로가기 ========== */
+  ::highlight(scr-link){color:#2952E3;text-decoration:underline}
+  .scr-hot,.scr-hot *{cursor:pointer!important}
+  button.scr-back{display:none!important;align-items:center;height:28px!important;padding:0 12px!important;margin-left:12px!important;border:0!important;border-radius:14px!important;background:#2952E3!important;color:#fff!important;font-size:12px!important;font-weight:600!important;white-space:nowrap;cursor:pointer}
+  button.scr-back.on{display:inline-flex!important}
+
+  /* ========== 7. 이전 · 다음 화면 ========== */
+  .scr-nav{display:inline-flex;align-items:center;align-self:center;flex:none;margin-right:16px}
+  .scr-nav button{width:32px!important;height:32px!important;padding:0!important;border:1px solid #d5d7dd!important;border-radius:8px!important;background:#fff!important;color:#222!important;font-size:18px!important;line-height:1!important;cursor:pointer}
+  .scr-nav button:hover:not(:disabled){background:#f1f3f8!important}
+  .scr-nav button:disabled{opacity:.3;cursor:default}
+  /* ========== 8. 번호 전용 여백 (번호가 화면 요소를 가리지 않게 한다) ==========
+     PC : 화면 오른쪽 바깥 / 모바일 : 화면 왼쪽 · 오른쪽 바깥. 폭은 스크립트의 GUT 와 같게 유지 */
+  .scr{background:#f4f4f2;padding:0 56px}
+  .ss-sheet.ss-pc .scr{padding:0 60px 0 0}
+  .ss-marker{width:var(--mk,24px)!important;height:var(--mk,24px)!important;font-size:calc(var(--mk,24px)*.5)!important}
+  .mk-lines{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+  .mk-lines path,.mk-lines rect{fill:none;stroke:#4C7DFF;stroke-width:1.3px;vector-effect:non-scaling-stroke}
+  .mk-lines rect{stroke-dasharray:3 2}
+  .mk-lines g.on path,.mk-lines g.on rect{stroke-width:2.6px}
+  body.ss-mode-proto .mk-lines{display:none}
+  .ss-anno #ss-line{display:none}
+  .scr-nav span{min-width:56px;text-align:center;font-size:12px;color:#555;font-variant-numeric:tabular-nums}
+  /* ========== 9. 프로토타입 (직접 눌러 보는 시연) ========== */
+  #proto{background:#f4f4f2;padding:0 56px}
+  .ss-sheet.ss-pc #proto{padding:0 30px}
+  body.ss-mode-doc #proto,body.ss-mode-proto .scr,body.ss-mode-doc .pg-side{display:none!important}
+  /* 그림으로 저장할 때는 body 의 보기 모드 표시가 빠지므로, 프로토타입을 여기서 한 번 더 숨긴다 */
+  .ss-cap #proto{display:none!important}
+  .ss-cap .ss-pr-no:empty::before{content:"개요"}
+  .ss-cap .ss-pr-table>thead>tr>th:nth-child(3),.ss-cap .ss-pr-table .ss-pr-tag{display:none} /* 유형 열은 기획 문서에 쓰지 않는다 */
+  .ss-cap .ss-pr-table .ss-pr-ttl{width:140px}
+  .ss-cap>table.ss-pr-table{margin-top:24px}
+  .ss-cap .ss-edge-c{display:none}
+  /* 모바일 : 좁은 화면 폭에 표가 눌리지 않도록 화면 왼쪽 · 설명 오른쪽으로 나란히 둔다 */
+  .ss-cap:has(.ss-pr-table):has(.ss-sheet:not(.ss-pc)){display:grid;grid-template-columns:auto 1fr;align-items:start;min-width:1240px}
+  .ss-cap:has(.ss-pr-table):has(.ss-sheet:not(.ss-pc)) .ss-cap-head{grid-column:1/-1}
+  .ss-cap .mk-lines rect{display:none} /* 영역 테두리는 저장 창의 [영역 상자] 가 그린다 */
+  #proto .hint{outline:3px solid #ff8a00!important;outline-offset:2px;animation:pgh 1.2s ease-in-out infinite}
+  @keyframes pgh{50%{outline-color:rgba(255,138,0,.25)}}
+  @media (prefers-reduced-motion:reduce){#proto .hint{animation:none}}
+  body.ss-mode-proto .ss-stage{padding-left:328px}
+  .pg-side{position:fixed;left:0;bottom:0;width:304px;overflow:auto;background:#fff;border-right:1px solid var(--line);padding:var(--s4);z-index:9001;font-size:14px;line-height:1.5;color:var(--ink)}
+  .pg-side h3{margin:0 0 var(--s1);font-size:16px}.pg-side p{margin:0 0 var(--s4);font-size:13px;line-height:1.5;color:var(--ink);word-break:keep-all}.pg-side p small{display:block;font-size:12px;color:var(--mute)}
+  .pg-side button{font:inherit;color:inherit;cursor:pointer}
+  .pg-side .sc{display:block;width:100%;min-height:40px;text-align:left;border:0;background:none;border-radius:var(--r);padding:var(--s2)}
+  .pg-side .sc:hover{background:var(--bg)}.pg-side .sc.on{background:var(--bg);font-weight:600}
+  .pg-side .sg{margin:var(--s4) 0 var(--s1);font-size:12px;font-weight:600;color:var(--mute)}
+  .pg-side ol{margin:0 0 var(--s2);padding:0 var(--s2);list-style:none}
+  .pg-side li{display:flex;gap:var(--s2);padding:var(--s1) 0;color:var(--mute);font-size:14px}
+  .pg-side li i{flex:none;width:20px;height:20px;border-radius:50%;background:var(--bg);font:600 12px/20px "Pretendard",sans-serif;text-align:center}
+  .pg-side li.now{color:var(--ink);font-weight:600}.pg-side li.now i{background:#ff8a00;color:#191f28}.pg-side li.ok i{background:var(--navy);color:#fff}
+  .pg-side .fin{margin:0 var(--s2) var(--s2);padding:var(--s2);border-radius:var(--r);background:var(--bg);font-size:12px;color:var(--ink)}
+  .pg-side .bt{display:flex;gap:var(--s2);padding:0 var(--s2) var(--s2)}
+  .pg-side .bt button{height:32px;padding:0 var(--s2);border:1px solid var(--line-2);border-radius:var(--r);background:#fff;font-size:12px}
+  @media (max-width:860px){body.ss-mode-proto .ss-stage{padding-left:16px;padding-bottom:42vh}.pg-side{top:auto!important;width:100%;height:40vh;border-right:0;border-top:1px solid var(--line)}}
+  /* ---- 화면정의서 위쪽 도구 줄 ---- */
+  #ss-seg button[aria-pressed="true"]{background:var(--ss-ink);color:#fff;box-shadow:none}
+  /* 굵게는 Ctrl+B 로 한다. 저장 상태는 위쪽 저장 버튼과 겹쳐 숨긴다. 줄은 삭제 등 알림이 있을 때만 나타난다 */
+  .ss-edbar [data-fm="bold"],.ss-edbar .ss-edwhen{display:none}
+  body.ss-editing .ss-edbar:not(:has(.ss-edmsg:not(:empty))){display:none}
+  .ss-badge{display:none} /* 도구 이름 꼬리말 */
+  .xmenu{position:relative}
+  .xlist{display:none;position:absolute;top:calc(100% + 8px);right:0;z-index:9040;min-width:208px;padding:4px;background:#fff;border:1px solid var(--ss-line2);border-radius:8px;box-shadow:0 12px 32px rgba(17,24,39,.16)}
+  .xmenu.on .xlist{display:block}
+  .xlist button{display:block;width:100%;padding:8px;border:0;border-radius:4px;background:none;color:var(--ss-ink);font-size:13px;font-weight:500;line-height:1.4;font-family:inherit;text-align:left;white-space:nowrap;cursor:pointer}
+  .xlist button:hover,.xlist button:focus-visible{background:#f3f4f6}
+  .xlist b{display:block;padding:8px 8px 4px;font-size:11px;font-weight:700;color:var(--ss-ink3)}
+  .xlist hr{margin:4px 0;border:0;border-top:1px solid var(--ss-line2)}
+  .ss-fold3 .xbtn{display:none} .ss-fold3 .xlist{display:block;position:static;border:0;box-shadow:none;padding:0} /* 좁은 창 : ⋯ 안에 바로 펼침 */
+  .ss-prdlg [data-pr="copy"],.ss-prdlg .ss-pr-depth{display:none} /* 설명 복사는 메뉴에 있으므로 그림 저장 창에서는 뺀다 */
+  #proto [data-act]{cursor:pointer}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ▶ 고치는 곳 3 : 화면 그리기
+   ui(상태, 번호) 하나로 화면정의서와 프로토타입을 모두 그린다. 그래서 여기를 고치면 두 곳이 함께 바뀐다.
+   mark(m,'이름') 을 붙인 요소에 번호가 달리고, 프로토타입에서는 같은 이름의 동작이 실행된다. */
+const mark = (m,k,v='') => !m ? '' : m.proto ? ` data-act="${k}" data-v="${v}"` : m[k] ? ` data-spec="${m[k]}"` : '';
+const esc = (t) => String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); /* 입력한 글자를 화면에 넣을 때 쓴다 */
+const DATA = [
+  {t:'서비스 점검 안내',c:'안내',d:'12.21',n:1},{t:'새로운 기능을 소개합니다',c:'소식',d:'12.18',n:1},
+  {t:'고객센터 운영 시간 변경',c:'안내',d:'12.10'},{t:'연말 이벤트 당첨자 발표',c:'소식',d:'12.05'},{t:'개인정보 처리방침 변경 안내',c:'안내',d:'11.28'}];
+const CATS = ['전체','안내','소식'];
+const found = (s) => DATA.map((x,i)=>({...x,i})).filter(x=>(s.cat==='전체'||x.c===s.cat)&&(!s.q||x.t.includes(s.q)));
+function ui(s, m){
+  if (s.view==='detail') { const x=DATA[s.id];
+    return `<div class="viewer"><div class="bar"><button${mark(m,'back')}>‹ 목록</button>공지사항</div>
+      <div class="body"><div class="post"${mark(m,'post')}><h4>${x.t}</h4><small>${x.c} · 2026.${x.d}</small><p>공지 본문이 들어가는 자리입니다.<br>등록한 줄바꿈과 이미지를 그대로 보여 줍니다.</p></div></div></div>`; }
+  const L=found(s), P=m&&m.proto;
+  /* 번호는 첫 줄 하나에만 단다. 프로토타입에서는 모든 줄이 눌린다 */
+  const rows=L.map((x,i)=>`<div class="row"${P||!i?mark(m,'row',x.i):''}><b>${x.t}</b>${x.n?'<i>NEW</i>':''}<small>${x.d}</small></div>`).join('');
+  return `<div class="viewer"><div class="bar">공지사항</div><div class="body">
+      <div class="find"${P?'':mark(m,'find')}><span class="in">${P?`<input data-in="typed" value="${esc(s.typed)}" placeholder="제목 검색" aria-label="제목 검색">`:esc(s.q)||'제목 검색'}</span><button${P?mark(m,'find'):''}>검색</button></div>
+      <div class="cats"${P?'':mark(m,'cat')}>${CATS.map(c=>`<button class="tab${c===s.cat?' on':''}"${P?mark(m,'cat',c):''}>${c}</button>`).join('')}<button class="filter"${P?mark(m,'filter'):''}>분류 : ${s.cat} ▾</button></div>
+      ${rows||`<div class="empty"${P?'':mark(m,'empty')}><p>"${esc(s.q)}"에 맞는 공지가 없어요.</p><button${mark(m,'reset')}>전체 보기</button></div>`}
+    </div>${s.sheet?`<div class="dim"></div><div class="bsheet"><h4>분류 선택</h4><div class="opts"${P?'':mark(m,'opt')}>${CATS.map(c=>`<button class="${c===(s.pick||s.cat)?'on':''}"${P?mark(m,'opt',c):''}>${c}</button>`).join('')}</div><button class="pri"${mark(m,'apply')}>적용</button></div>`:''}</div>`;
+}
+/* 화면마다 처음 상태 */
+const base = (o={}) => ({view:'list',typed:'',q:'',cat:'전체',id:0,sheet:false,pick:'',...o});
+/* 화면 목록 : 화면 ID → 상태 + 번호. 아래 SCREENSPEC 의 순서 · ID 와 맞춘다 */
+const screens = {
+  "SCR-XXX-001": ui(base(), {find:1,cat:2,row:3}),
+  "SCR-XXX-002": ui(base({q:'환불'}), {empty:1,reset:2}),
+  "SCR-XXX-003": ui(base({view:'detail'}), {back:1,post:2}),
+  "SCR-XXX-004": ui(base({sheet:true,pick:'안내'}), {opt:1,apply:2})
+};
+const SHEET_ONLY = ["SCR-XXX-004"]; /* 모바일에만 있는 화면 */
+const PC_ONLY = [];                 /* PC · 태블릿에만 있는 화면 */
+
+/* ▶ 고치는 곳 4 : 프로토타입 동작과 시나리오
+   act   : mark 에 쓴 이름 → 눌렀을 때 바뀌는 상태 (v 는 mark 의 세 번째 값)
+   note  : 기획마다 다른 주의 사항 한 줄. 없으면 ''
+   list  : 글자만 적으면 묶음 제목. id = 관련 화면, dev = 'mobile' · 'pc' (정해야 할 때만), init = 시작 상태
+           steps = [안내 문구, 누를 곳, 끝난 조건] */
+const PROTOTYPE = {
+  fresh: base,
+  act: {
+    find:(s)=>{ s.q=s.typed.trim(); }, cat:(s,v)=>{ s.cat=v; }, row:(s,v)=>{ s.view='detail'; s.id=+v; s.seen=1; }, back:(s)=>{ s.view='list'; },
+    reset:(s)=>{ s.q=s.typed=''; s.cat='전체'; }, filter:(s)=>{ s.sheet=true; s.pick=s.cat; }, opt:(s,v)=>{ s.pick=v; }, apply:(s)=>{ s.cat=s.pick; s.sheet=false; }
+  },
+  note: '공지 내용은 예시입니다.',
+  list: [
+    '공지 보기',
+    {n:'공지 읽고 돌아오기',id:'SCR-XXX-001',steps:[['목록에서 공지를 누르세요','[data-act=row]',s=>s.view==='detail'],['[‹ 목록]을 누르세요','[data-act=back]',s=>s.seen&&s.view==='list']]},
+    {n:'분류로 골라 보기 (모바일)',id:'SCR-XXX-004',dev:'mobile',steps:[['[분류]를 누르세요','[data-act=filter]',s=>s.sheet],['안내를 고르세요','[data-act=opt][data-v=안내]',s=>s.pick==='안내'],['[적용]을 누르세요','[data-act=apply]',s=>!s.sheet]]},
+    '결과가 없는 경우',
+    {n:'검색 결과 없음',id:'SCR-XXX-002',init:{typed:'환불'},steps:[['[검색]을 누르세요','[data-act=find]',s=>s.q],['[전체 보기]를 누르세요','[data-act=reset]',s=>!s.q]]}
+  ]
+};
+</script>
+
+<script>
+/* ████ 공통 기능 : 여기부터 SCREENSPEC 앞까지는 고치지 않는다 ████ */
+document.getElementById('app').innerHTML = Object.entries(screens).map(([id,html],i)=>
+  `<div class="scr${SHEET_ONLY.includes(id)?' only':PC_ONLY.includes(id)?' ponly':''}" data-ss-screen="${id}"${i?' style="display:none"':''}>${html}${SHEET_ONLY.includes(id)||PC_ONLY.includes(id)?`<div class="monote">이 보기에는 없는 화면입니다.<br>위쪽에서 [${PC_ONLY.includes(id)?'PC · 태블릿':'모바일'}]을 눌러 확인하세요.</div>`:''}</div>`).join('');
+
+/* ===== 번호 배치 =====
+   번호는 화면 옆 전용 여백에 두고, 설명 대상은 점선 테두리와 가는 선으로 잇는다.
+   선은 글자 · 아이콘을 지나지 않는 길(위 · 가운데 · 아래 가장자리 × 왼쪽 · 오른쪽)을 골라 긋는다.
+   여백 폭이 배율과 함께 줄어들면 번호 크기도 같이 줄여, 어떤 창 크기에서도 화면 요소를 덮지 않는다. */
+const GUT = 56, NOPANEL = document.createElement('i'); // .panel : 화면 옆에 붙는 패널이 있을 때만 쓴다
+let mkSig = '';
+const sheetEl = () => document.querySelector('.ss-sheet');
+const visRoot = () => [...document.querySelectorAll('.scr')].find(e=>e.getClientRects().length);
+/* 가리면 안 되는 것 : 글자 · 아이콘 · 버튼 (화면 픽셀 좌표) */
+function contentRects(root){
+  const out=[], v=root.querySelector('.viewer'); if (!v || !v.getClientRects().length) return out;
+  const w=document.createTreeWalker(v,NodeFilter.SHOW_TEXT); let t;
+  while((t=w.nextNode())){ if(!t.nodeValue.trim()) continue; const g=document.createRange(); g.selectNodeContents(t); out.push(...[...g.getClientRects()].map(q=>[q,t.parentElement])); }
+  v.querySelectorAll('svg,button,input,select,img').forEach(e=>{ if(e.getClientRects().length) out.push([e.getBoundingClientRect(),e]); });
+  const panel=v.querySelector('.panel')||NOPANEL, P=panel.getBoundingClientRect();
+  /* 패널에 덮여 안 보이는 글자와 잘려 나간 글자는 뺀다 */
+  const clip=([q,e])=>{ let l=q.left,r=q.right,t=q.top,b=q.bottom; for(let p=e.closest('.clip'); p; p=null){ const c=p.getBoundingClientRect(); l=Math.max(l,c.left); r=Math.min(r,c.right); t=Math.max(t,c.top); b=Math.min(b,c.bottom); }
+    return [{left:l,right:r,top:t,bottom:b,width:r-l,height:b-t},e]; };
+  return out.map(clip).filter(([q,e])=>{ if(q.width<1||q.height<1) return false; const c=panel.contains(e); const x=q.left+q.width/2, y=q.top+q.height/2, inP=x>P.left&&x<P.right&&y>P.top&&y<P.bottom; return c?inP:!inP; });
+}
+function placeNumbers(){
+  const sheet=sheetEl(), layer=document.querySelector('.ss-markers'), root=visRoot();
+  if (!sheet || !layer || !root || !document.body.classList.contains('ss-mode-doc')) return;
+  const ms=[...layer.querySelectorAll('.ss-marker')].filter(e=>e.style.display!=='none' && e.style.left);
+  const S=sheet.getBoundingClientRect(), k=S.width/sheet.offsetWidth||1;
+  let svg=layer.querySelector('.mk-lines');
+  const sig=[root.dataset.ssScreen,k.toFixed(4),sheet.offsetWidth,document.fonts.status,ms.map(e=>e.textContent+e.style.left+e.style.top+(e.dataset.gut||'')).join()].join('|');
+  if (sig===mkSig && svg) { ms.forEach(e=>{ const g=svg.querySelector('g[data-n="'+e.textContent.trim()+'"]'); if(g) g.classList.toggle('on',e.classList.contains('ss-hot')||e.matches(':hover')); }); return; }
+  const v=root.querySelector('.viewer'); if (!v || !v.getClientRects().length) return;
+  if (!svg) { svg=document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.setAttribute('class','mk-lines'); layer.prepend(svg); }
+  const X=(x)=>(x-S.left)/k-sheet.clientLeft+sheet.scrollLeft, Y=(y)=>(y-S.top)/k-sheet.clientTop+sheet.scrollTop;
+  const box=(q)=>({l:X(q.left),r:X(q.right),t:Y(q.top),b:Y(q.bottom)});
+  const pc=sheet.classList.contains('ss-pc'), V=box(v.getBoundingClientRect()), pEl=v.querySelector('.panel')||NOPANEL, hasP=pEl.getClientRects().length>0, Pn=hasP?box(pEl.getBoundingClientRect()):{l:V.r,r:V.r,t:V.b,b:V.b};
+  const L0=pc?(hasP?Pn.l-6:V.r):V.l, R0=V.r;                                   // 여백이 시작되는 선
+  const d=Math.max(13,Math.min(24,GUT*k-6)), D=d/k;                  // 번호 지름 (화면 px, 시트 단위)
+  sheet.style.setProperty('--mk',d.toFixed(1)+'px');
+  const cx={L:L0-6-D/2, R:R0+6+D/2};
+  const cont=contentRects(root).map(([q,e])=>({...box(q),e}));
+  const used=[], items=[];
+  ms.forEach(m=>{
+    const n=m.textContent.trim(), el=[...root.querySelectorAll('[data-spec="'+n+'"]')].find(e=>e.getClientRects().length); if(!el) return;
+    const b=box(el.getBoundingClientRect()), inB=pc&&!pEl.contains(el), C=pEl.contains(el)?Pn:V;
+    const a={l:Math.max(b.l-2,C.l+1),r:Math.min(b.r+2,C.r-1),t:Math.max(b.t-1,C.t+1),b:Math.min(b.b+1,C.b-1)};
+    let best=null;
+    /* 칩 안의 작은 버튼처럼 옆이 글자로 막힌 곳은 칩 위 · 아래로 돌아서 내려온다 */
+    const chip=el.closest('.chip'), Q=chip&&chip!==el?box(chip.getBoundingClientRect()):null;
+    for (const side of (pc&&!hasP?['R']:['L','R'])) for (const [edge,y] of [['m',(a.t+a.b)/2],['t',a.t],['b',a.b],...(Q?[['T',Q.t-2],['B',Q.b+2]]:[])]) {
+      const x0=side==='L'?(inB?a.r:L0):a.r, x1=side==='L'?(inB?L0:a.l):R0;
+      const hit=cont.filter(c=>!el.contains(c.e)&&c.r>x0+1&&c.l<x1-1&&y>c.t+1&&y<c.b-1).length;
+      const dup=used.filter(u=>u.side===side&&Math.abs(u.y-y)<5).length;
+      const cost=hit*400+dup*150+({m:0,t:12,b:24,T:30,B:34})[edge]+Math.max(0,x1-x0)*.4+items.filter(i=>i.side===side&&Math.abs(i.y-y)<D).length*10+items.filter(i=>i.side===side&&i.y>y).length*30;
+      if (!best||cost<best.cost) best={cost,side,y,edge};
+    }
+    used.push(best); items.push({m,n,a,rev:inB&&best.side==='L',side:best.side,edge:best.edge,y:best.y,my:best.y});
+  });
+  /* 같은 여백의 번호끼리 닿지 않게 위아래로 벌린다 */
+  for (const side of ['L','R']) {
+    const g=items.filter(i=>i.side===side).sort((p,q)=>p.y-q.y||p.n-q.n), gap=D+3/k;
+    for (let t=0;t<300;t++) { let mv=false; for (let i=1;i<g.length;i++) { const o=gap-(g[i].my-g[i-1].my); if(o>.05){ g[i].my+=o/2; g[i-1].my-=o/2; mv=true; } }
+      g.forEach(i=>i.my=Math.max(V.t+D/2+2,Math.min(V.b-D/2-2,i.my))); if(!mv) break; }
+    for (let i=1;i<g.length;i++) if (g[i].my-g[i-1].my<gap-.5) g[i].my=g[i-1].my+gap;
+    const over=g.length?g[g.length-1].my-(V.b-D/2-2):0; if (over>0) for (let i=g.length-1,lim=V.b-D/2-2;i>=0&&g[i].my>lim;i--,lim-=gap) g[i].my=lim;
+  }
+  svg.innerHTML=items.map(i=>{ const f=(z)=>z.toFixed(1), st=i.rev||i.side==='R'?cx[i.side]-D/2:cx.L+D/2, out=i.rev?st-4:i.side==='L'?L0-2:R0+2, to=i.side==='L'&&!i.rev?i.a.l:i.a.r;
+    return `<g data-n="${i.n}"><rect x="${f(i.a.l)}" y="${f(i.a.t)}" width="${f(Math.max(1,i.a.r-i.a.l))}" height="${f(Math.max(1,i.a.b-i.a.t))}" rx="3"/><path d="M${f(st)} ${f(i.my)}L${f(out)} ${f(i.y)}${i.edge==='T'||i.edge==='B'?`H${f((i.a.l+i.a.r)/2)}V${f(i.edge==='T'?i.a.t:i.a.b)}`:`H${f(to)}`}"/></g>`; }).join('');
+  /* 도구가 정한 자리(left · top)는 그대로 두고 여백까지의 차이만 margin 으로 더한다 */
+  items.forEach(i=>{ i.m.style.marginLeft=(cx[i.side]-parseFloat(i.m.style.left)-d*.1).toFixed(1)+'px'; i.m.style.marginTop=(i.my-parseFloat(i.m.style.top)-d*.1).toFixed(1)+'px'; i.m.dataset.gut='1'; });
+  mkSig=[root.dataset.ssScreen,k.toFixed(4),sheet.offsetWidth,document.fonts.status,ms.map(e=>e.textContent+e.style.left+e.style.top+(e.dataset.gut||'')).join()].join('|');
+}
+/* 도구가 번호를 다시 그리는 즉시 따라간다 */
+addEventListener('load',()=>{
+  const layer=document.querySelector('.ss-markers'); if (!layer) return;
+  new MutationObserver(placeNumbers).observe(layer,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+  layer.addEventListener('mouseover',placeNumbers); layer.addEventListener('mouseout',placeNumbers);
+  addEventListener('resize',()=>requestAnimationFrame(placeNumbers));
+  setInterval(()=>{ placeNumbers();
+    const w=document.querySelector('.ss-wpx'), sh=sheetEl(), t=w&&w.firstChild; // 크기 표시에서 번호 여백은 뺀다
+    if (t&&t.nodeType===3) { const m=(sh.offsetWidth-(sh.classList.contains('ss-pc')?60:112))+'×'+sh.offsetHeight+(w.children.length?' ':''); if(t.nodeValue!==m) t.nodeValue=m; } },300);
+});
+
+/* 점검 : 콘솔에서 checkMarkers() 실행 → 겹친 번호 · 화면에 없는 번호 · 글자나 버튼을 가린 번호를 알려 준다 */
+window.checkMarkers = async () => {
+  navLock = true;
+  const bad = [], dev = device();
+  for (const s of window['SCREENSPEC'].screens) {
+    if (needDevice(s.id) && needDevice(s.id)!==dev) continue;
+    window.ScreenSpec.setScreen(s.id); 
+    /* 도구가 번호를 배치할 때까지 기다린 뒤 잰다 (최대 3초) */
+    for (let i=0;i<30;i++) { await new Promise(r=>setTimeout(r,100)); const ms=[...document.querySelectorAll('.ss-marker')]; if (i>1 && ms.length && ms.every(e=>e.style.left)) break; }
+    if ([...document.querySelectorAll('.ss-marker')].some(e=>!e.style.left)) { bad.push(s.id+' 번호 배치 전이라 점검 못 함 (창을 앞에 띄우고 다시 실행)'); continue; }
+    placeNumbers();
+    const v = [...document.querySelectorAll('.ss-marker')].filter(e=>e.getClientRects().length).map(e=>({n:e.textContent.trim(),r:e.getBoundingClientRect()}));
+    s.specs.filter(x=>x.n && !v.some(m=>m.n===String(x.n))).forEach(x=>bad.push(s.id+' '+x.n+'번 화면에 없음'));
+    v.forEach((a,i)=>v.slice(i+1).forEach(c=>{ if(Math.abs(a.r.left-c.r.left)<a.r.width-1 && Math.abs(a.r.top-c.r.top)<a.r.height-1) bad.push(s.id+' '+a.n+'번·'+c.n+'번 겹침'); }));
+    const cr=contentRects(visRoot());
+    v.forEach(a=>{ const c=cr.find(([q])=>Math.min(a.r.right,q.right)-Math.max(a.r.left,q.left)>1 && Math.min(a.r.bottom,q.bottom)-Math.max(a.r.top,q.top)>1); if(c) bad.push(s.id+' '+a.n+'번이 가림 : '+(c[1].textContent.trim().slice(0,12)||c[1].className.baseVal||c[1].tagName)); });
+  }
+  navLock = false; navStack.length = 0; navCur = window.ScreenSpec.current(); backBtn.classList.remove('on');
+  return bad;
+};
+
+/* ===== 화면 ID 바로가기 =====
+   설명 속 화면 ID 를 누르면 그 화면으로 이동하고, 「기능 설명」 옆 버튼으로 보던 자리에 돌아온다.
+   글자를 바꾸지 않고 색만 입히므로(CSS Highlight) 저장 · 복사되는 설명에는 영향이 없다. */
+const ID_RE = /SCR-[A-Z0-9]+(?:-[A-Z0-9]+)*-\d{3}/g, navStack = [];
+let navCur = null, navLock = false, linkRanges = [];
+const device = () => { const b=document.querySelector('#ss-seg button[aria-pressed="true"]'); return b ? b.dataset.w : 'pc'; };
+const setDevice = (k) => { const b=document.querySelector('#ss-seg button[data-w="'+k+'"]'); if (b && device()!==k) b.click(); };
+const needDevice = (id) => SHEET_ONLY.includes(id) ? 'mobile' : PC_ONLY.includes(id) ? 'pc' : null;
+const nameOf = (id) => (window['SCREENSPEC'].screens.find(s=>s.id===id)||{}).name || id;
+const scroller = () => { let e=document.querySelector('.ss-b'); while (e && !(e.scrollHeight>e.clientHeight+4 && /auto|scroll/.test(getComputedStyle(e).overflowY))) e=e.parentElement; return e; };
+const backBtn = Object.assign(document.createElement('button'), {className:'scr-back', type:'button'});
+backBtn.setAttribute('data-ss-ignore','');
+backBtn.onclick = () => { const p=navStack.pop(); if(!p) return; navCur=p.id; setDevice(p.dev); window.ScreenSpec.setScreen(p.id); showBack(); setTimeout(()=>{ const s=scroller(); if(s) s.scrollTop=p.top; },350); };
+function showBack(){ const p=navStack[navStack.length-1], on=!!p && document.body.classList.contains('ss-mode-doc'); backBtn.classList.toggle('on',on); if(p){ const t='← '+p.id.slice(-3)+'번 화면으로 돌아가기'; if(backBtn.textContent!==t){ backBtn.textContent=t; backBtn.title=nameOf(p.id); } } }
+function paintLinks(){
+  linkRanges = [];
+  document.querySelectorAll('.ss-b').forEach(b=>{
+    const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT); let t;
+    while((t=w.nextNode())){ if (t.parentElement.closest('.ss-b')!==b || t.parentElement.closest('[contenteditable="true"]')) continue;
+      for (const m of t.nodeValue.matchAll(ID_RE)) { if (nameOf(m[0])===m[0]) continue; const g=document.createRange(); g.setStart(t,m.index); g.setEnd(t,m.index+m[0].length); linkRanges.push({g,id:m[0]}); } }
+  });
+  if (window.Highlight && CSS.highlights) CSS.highlights.set('scr-link', new Highlight(...linkRanges.map(x=>x.g)));
+}
+const hitLink = (e) => (linkRanges.find(x=>[...x.g.getClientRects()].some(r=>e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom))||{}).id;
+const inDefs = (e) => e.target.closest && e.target.closest('.ss-b');
+['pointerdown','mousedown','click'].forEach(k=>document.addEventListener(k,(e)=>{
+  if (!inDefs(e)) return;
+  /* 설명 속 웹 주소 : 새 탭으로 연다 (글을 고치는 중인 칸에서는 편집이 우선) */
+  const web=e.target.closest('a[href^="http"]');
+  if (web && !web.closest('[contenteditable="true"]')) { e.preventDefault(); e.stopImmediatePropagation(); if (k==='click') window.open(web.href,'_blank','noopener'); return; }
+  const id=hitLink(e); if (!id) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (k==='click' && id!==window.ScreenSpec.current()) goScreen(id);
+},true));
+document.addEventListener('mousemove',(e)=>{ const b=inDefs(e); document.querySelectorAll('.scr-hot').forEach(x=>x!==b&&x.classList.remove('scr-hot')); if(b) b.classList.toggle('scr-hot',!!hitLink(e)); });
+function goScreen(id){ const s=scroller(); navStack.push({id:window.ScreenSpec.current(),dev:device(),top:s?s.scrollTop:0}); navCur=id; window.ScreenSpec.setScreen(id); if(needDevice(id)) setDevice(needDevice(id)); showBack(); }
+/* ===== 이전 · 다음 화면 =====
+   목록 순서대로 넘긴다. 모바일에만 있는 화면을 만나면 보기를 바꾸고, 벗어나면 보던 보기로 되돌린다. */
+let navDev = null;
+const nav = document.createElement('div'); nav.className='scr-nav'; nav.setAttribute('data-ss-ignore','');
+nav.innerHTML = '<button type="button" title="이전 화면 (←)" aria-label="이전 화면">‹</button><span></span><button type="button" title="다음 화면 (→)" aria-label="다음 화면">›</button>';
+const [prevBtn, navNo, nextBtn] = nav.children;
+function showNav(){
+  const dh=document.querySelector('.ss-toc-btn')?.closest('.ss-dh'); if (!dh) return;
+  if (dh.previousElementSibling!==nav) dh.before(nav);
+  const L=window['SCREENSPEC'].screens, i=L.findIndex(s=>s.id===window.ScreenSpec.current()), t=(i+1)+' / '+L.length;
+  if (navNo.textContent!==t) navNo.textContent=t;
+  prevBtn.disabled = i<=0; nextBtn.disabled = i>=L.length-1;
+}
+function stepScreen(d){
+  const L=window['SCREENSPEC'].screens, to=L[L.findIndex(s=>s.id===window.ScreenSpec.current())+d]; if (!to) return;
+  const need=needDevice(to.id);
+  navCur=to.id; window.ScreenSpec.setScreen(to.id);
+  if (need && device()!==need) { navDev=device(); setDevice(need); }
+  else if (!need && navDev) { setDevice(navDev); navDev=null; }
+  showNav();
+}
+prevBtn.onclick=()=>stepScreen(-1); nextBtn.onclick=()=>stepScreen(1);
+document.addEventListener('keydown',(e)=>{
+  if ((e.key!=='ArrowLeft' && e.key!=='ArrowRight') || e.defaultPrevented || e.isComposing || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
+  const a=document.activeElement; if (a && a!==document.body && !nav.contains(a)) return; // 글을 고치는 중에는 커서 이동이 우선
+  if (!document.body.classList.contains('ss-mode-doc') || document.querySelector('.ss-b [contenteditable="true"]')) return;
+  e.preventDefault(); stepScreen(e.key==='ArrowLeft'?-1:1);
+});
+
+/* ===== 위쪽 도구 줄 정리 =====
+   도구가 만든 [설명 복사](정의 코드 복사) · [내보내기](PNG) 를 [내보내기 ▾] 메뉴 하나로 모은다.
+   [페이지만 보기] 는 [프로토타입] 탭과 역할이 겹치고 기기 전환이 안 되어 뺀다.
+   원래 버튼은 숨겨 두고 메뉴에서 대신 누른다. 저장 버튼은 상태를 보여 주는 자리라 밖에 둔다. */
+async function writeClip(html,text){
+  await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);
+}
+const EXP={markers:true,head:true,depth:'full'};
+async function copyOne(){ const o=window.ScreenSpec.exportText(EXP); await writeClip(o.html,o.text); return o; }
+/* 파워포인트는 글과 표를 따로 떨어뜨려 서로 겹친다. 그래서 화면 하나를 표 하나로 합치고,
+   안쪽 표는 글줄(2열 : 조건 → 결과, 3열 이상 : a | b | c)로 푼다. 글자마다 크기를 적어야 18pt 로 커지지 않는다. */
+function pptTable(html){
+  const d=new DOMParser().parseFromString(html,'text/html').body, F="font-family:'맑은 고딕';", e=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const run=(t,z,x='')=>`<span style="font-size:${z}pt;${F}${x}">${e(t)}</span>`, runs=(n,z,b)=>[...n.childNodes].map(c=>c.nodeType===3?run(c.nodeValue,z,b?'font-weight:bold':''):/^(UL|OL|TABLE)$/.test(c.tagName)?'':runs(c,z,b||/^(STRONG|B)$/.test(c.tagName))).join('');
+  const line=(h,k=0)=>`<p style="margin:0">${run('\u00a0'.repeat(k*3),9)}${h}</p>`, T=n=>n.textContent.trim();
+  const flat=(n,k)=>{ // 목록 · 표 → 글줄
+    if (n.tagName==='TABLE') { const R=[...n.rows].map(q=>[...q.cells]), two=R[0].length===2, sep=two?' → ':' | ';
+      return R.map((q,i)=>line(run(i?'- ':'[',9,i?'':'color:#666666')+q.map((c,m)=>(m?run(sep,9,i?'':'color:#666666'):'')+(i?runs(c,9):run(T(c),9,'color:#666666'))).join('')+(i?'':run(']',9,'color:#666666')),k+1)).join(''); }
+    if (/^(UL|OL)$/.test(n.tagName)) return [...n.children].map((li,i)=>li.tagName!=='LI'?flat(li,k):line(run(n.tagName==='OL'?(i+1)+'. ':(k?'- ':'• '),9)+runs(li,9),k)+[...li.children].filter(c=>/^(UL|OL|TABLE)$/.test(c.tagName)).map(c=>flat(c,k+1)).join('')).join('');
+    return line(runs(n,9),k); };
+  const td=(h,w,x='')=>`<td width="${w}" valign="top" style="width:${w}px;border:1px solid #bfbfbf;padding:4px 6px;${x}">${h}</td>`;
+  const head=T(d.querySelector('h2')||d), path=d.querySelector('h2+p'), rows=[]; let cur=null;
+  [...d.children].forEach(n=>{ if(n.tagName==='H2'||n===path) return;
+    if(n.tagName==='H3'){ const m=T(n).match(/^(\d+(?:-\d+)?)\. (.*)$/); rows.push(cur={no:m?m[1]:'개요',t:m?m[2]:T(n),h:''}); return; }
+    if(cur) cur.h+=flat(n,0); });
+  const G='background:#f1f1f0;';
+  return `<table width="860" cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:860px"><tr><td colspan="3" width="860" style="border:1px solid #bfbfbf;padding:4px 6px"><p style="margin:0">${run(head,11,'font-weight:bold')}${path?run('   '+T(path),9,'color:#666666'):''}</p></td></tr>`+
+    `<tr>${[['번호',50],['영역',150],['기능 설명',660]].map(([t,w])=>td(line(run(t,9,'font-weight:bold')),w,G)).join('')}</tr>`+
+    rows.map(q=>`<tr>${td(line(run(q.no,9)),50)}${td(line(run(q.t,9,'font-weight:bold')),150)}${td(q.h||line(run('-',9)),660)}</tr>`).join('')+'</table>';
+}
+async function copyPpt(){ const o=window.ScreenSpec.exportText(EXP), html=pptTable(o.html); await writeClip(html,o.text); return html; }
+window.pptTable=pptTable;
+async function copyAll(){
+  const now=window.ScreenSpec.current(), H=[], X=[]; navLock=true;
+  for (const s of window['SCREENSPEC'].screens) { window.ScreenSpec.setScreen(s.id); await new Promise(r=>setTimeout(r,60)); const o=window.ScreenSpec.exportText(EXP); H.push(o.html); X.push(o.text); }
+  window.ScreenSpec.setScreen(now); navCur=now; navLock=false;
+  const html=H.join('<hr>'), text=X.join('\n\n---\n\n');
+  await writeClip(html,text);
+  return {html,text};
+}
+function mountMenu(){
+  const bar=document.querySelector('.ss-toolbar .ss-tools'); if(!bar) return;
+  const by=t=>[...bar.querySelectorAll('.ss-headbtn')].find(b=>b.textContent.trim()===t);
+  const code=by('설명 복사'), page=by('페이지만 보기'), png=by('내보내기');
+  if(!page||!png) return;
+  [code,page,png].forEach(b=>b&&(b.hidden=true));
+  const box=document.createElement('div'); box.className='xmenu ss-ui';
+  box.innerHTML='<button type="button" class="ss-headbtn xbtn" aria-haspopup="menu" aria-expanded="false">내보내기 <span aria-hidden="true">▾</span></button>'+
+    '<div class="xlist" role="menu"><b>이 화면</b><button type="button" role="menuitem" data-x="ppt">설명 복사 · 파워포인트용</button><button type="button" role="menuitem" data-x="one">설명 복사 · 문서용</button>'+
+    '<button type="button" role="menuitem" data-x="png">그림으로 저장</button><hr><b>전체 화면</b><button type="button" role="menuitem" data-x="all">설명 복사 · 문서용</button></div>';
+  bar.appendChild(box);
+  const btn=box.querySelector('.xbtn'), label=btn.innerHTML;
+  const open=on=>{ box.classList.toggle('on',on); btn.setAttribute('aria-expanded',on); };
+  /* 결과는 버튼과 누른 항목 양쪽에 표시 (좁은 창에서는 항목만 보인다) */
+  const say=(x,name,t)=>{ btn.textContent=x.textContent=t; setTimeout(()=>{ btn.innerHTML=label; x.textContent=name; },2000); };
+  btn.onclick=()=>open(!box.classList.contains('on'));
+  document.addEventListener('click',e=>{ if(!box.contains(e.target)) open(false); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&box.classList.contains('on')){ open(false); btn.focus(); } });
+  box.querySelector('.xlist').onclick=async e=>{
+    const x=e.target.closest('[data-x]'); if(!x) return; open(false);
+    if(x.dataset.x==='png') return png.click();
+    const name=x.textContent; if(name.startsWith('복사 ')) return;
+    try { btn.textContent=x.textContent='복사 중…'; await ({all:copyAll,ppt:copyPpt,one:copyOne})[x.dataset.x](); say(x,name,'복사 완료'); } catch(err){ navLock=false; say(x,name,'복사 실패'); }
+  };
+}
+window.copyAll = copyAll;
+/* 왼쪽 위 [가이드] 가 여는 문서. 전달본에서는 숨긴다 */
+const GUIDE = 'https://sohyeon923.github.io/megastudy-screenspec/guide/';
+addEventListener('load',()=>document.querySelectorAll('.ss-brand').forEach(a=>{
+  if (window.__SCREENSPEC_INLINE__) { a.style.display='none'; return; }
+  a.href=GUIDE; a.title='화면정의서 가이드 (새 탭)';
+}));
+/* 그림으로 저장할 때 오른쪽 아래에 찍히는 도구 이름을 뺀다 */
+(()=>{ const P=CanvasRenderingContext2D.prototype, f=P.fillText; P.fillText=function(t,...r){ if (t!=='Made with ScreenSpec') return f.call(this,t,...r); }; })();
+addEventListener('load',()=>{
+  if (!window.ScreenSpec || !window.ScreenSpec.exportText || window.ScreenSpec.off) return;
+  const cnt=document.querySelector('.ss-defs-head .ss-cnt'); cnt ? cnt.after(backBtn) : document.body.appendChild(backBtn);
+  mountMenu();
+  navCur=window.ScreenSpec.current();
+  setInterval(()=>{
+    const id=window.ScreenSpec.current();
+    if (!navLock && id!==navCur) { navStack.push({id:navCur,dev:device(),top:0}); navCur=id; if(needDevice(id)) setDevice(needDevice(id)); }
+    showBack(); showNav(); paintLinks();
+  },250);
+});
+</script>
+
+<script>
+/* ===== 프로토타입 실행 · 시나리오 안내 (공통) ===== */
+(() => {
+const {fresh,act,note,list:SC}=PROTOTYPE, M={proto:true};
+const host=document.createElement('div'); host.id='proto'; document.getElementById('app').append(host);
+const side=document.createElement('aside'); side.className='pg-side'; side.setAttribute('data-ss-ignore','');
+let S=fresh(), sc=null, step=0;
+function draw(){ host.innerHTML=ui(S,M); guide(); }
+host.addEventListener('input',(e)=>{ const k=e.target.dataset.in; if (k) { S[k]=e.target.value; guide(); } });
+host.addEventListener('keydown',(e)=>{ if (e.key!=='Enter'||e.isComposing||!e.target.dataset.in) return; const b=e.target.closest('div')?.querySelector('[data-act]'); if (b) b.click(); });
+host.addEventListener('click',(e)=>{ const b=e.target.closest('[data-act]'); if (!b||!act[b.dataset.act]) return; act[b.dataset.act](S,b.dataset.v); draw(); });
+function start(i){ sc=i; step=0; S=fresh(); if (i!==null) { Object.assign(S,SC[i].init||{}); if (SC[i].dev) setDevice(SC[i].dev); } draw(); }
+/* 영역 이름과 기본 안내는 모든 기획 공통이다. 기획마다 다른 말은 PROTOTYPE.note 에만 적는다 */
+function guide(){
+  const c=sc===null?null:SC[sc];
+  if (c) while (step<c.steps.length&&c.steps[step][2](S)) step++;
+  host.querySelectorAll('.hint').forEach(e=>e.classList.remove('hint'));
+  if (c&&step<c.steps.length) { const e=[...host.querySelectorAll(c.steps[step][1])].find(x=>x.getClientRects().length); if (e) e.classList.add('hint'); }
+  side.innerHTML=`<h3>시나리오</h3><p>하나를 고르고 주황색 표시를 따라 누르세요.${note?`<small>※ ${note}</small>`:''}</p><button class="sc${c?'':' on'}" data-s="free">자유롭게 사용해 보기</button>`+
+    SC.map((x,i)=>typeof x==='string'?`<div class="sg">${x}</div>`:`<button class="sc${i===sc?' on':''}" data-s="${i}">${x.n}</button>`+(i!==sc?'':
+      `<ol>${x.steps.map((q,j)=>`<li class="${j<step?'ok':j===step?'now':''}"><i>${j<step?'✓':j+1}</i>${q[0]}</li>`).join('')}</ol>${step>=x.steps.length?'<div class="fin">시나리오가 끝났습니다. 자유롭게 눌러 보거나 다른 시나리오를 선택하세요.</div>':''}<div class="bt"><button data-re>처음부터 다시</button><button data-doc="${x.id}">화면정의서 ${x.id.slice(-3)} 보기</button></div>`)).join('');
+}
+side.addEventListener('click',(e)=>{ const b=e.target.closest('button'); if (!b) return;
+  if (b.dataset.doc) { document.getElementById('ss-mDoc').click(); window.ScreenSpec.setScreen(b.dataset.doc); }
+  else start(b.dataset.s==='free'?null:b.dataset.s!==undefined?+b.dataset.s:sc); });
+window.protoTest={start,SC,state:()=>S,step:()=>step};
+addEventListener('load',()=>{
+  document.body.append(side);
+  const fit=()=>{ const st=document.getElementById('ss-stage'); if (st&&innerWidth>860) side.style.top=st.getBoundingClientRect().top+'px'; };
+  const again=()=>{ fit(); guide(); };
+  const sheet=document.querySelector('.ss-sheet'); if (sheet) new MutationObserver(again).observe(sheet,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(again).observe(document.body,{attributes:true,attributeFilter:['class']}); addEventListener('resize',fit);
+  setTimeout(()=>{ fit(); dispatchEvent(new Event('resize')); },300);
+});
+draw();
+})();
+</script>
+
+<!-- ▶ 고치는 곳 5 : 화면 설명
+     - 화면을 추가하려면 { id … specs } 묶음을 복사해 쉼표로 잇고, 위 screens 에도 같은 ID 를 추가합니다.
+     - target 은 위에서 화면에 단 번호와 짝입니다.
+     - 이 블록은 브라우저에서 저장할 때 통째로 다시 쓰이므로 안에 메모(주석)를 남기지 않습니다.
+     - 전달본을 만들 때는 readonly 를 true 로 바꿉니다. -->
+<script>
+window.SCREENSPEC = {
+  mode: "wrap",
+  baseViewport: "pc",
+  readonly: false,
+  devices: {"mobile":{"w":472,"h":800,"label":"모바일"},"pc":{"w":1240,"h":820,"label":"PC · 태블릿"}},
+  checklist: ["빈 상태", "로딩", "오류", "권한 없음"],
+  style: {
+    "idScheme": "SCR-XXX-{3자리 번호}",
+    "notes": "PC · 태블릿 가로가 기준. 모바일은 같은 화면·같은 번호를 쓰고 다른 점만 화면 개요의 「모바일 차이」에 적는다. 표기가 없으면 동일 적용. 조건 표기 : 경우가 1개면 「조건 → 결과」, 2개 이상이면 조건/결과 표. IF · THEN · AND 는 쓰지 않는다. 겹치는 조건은 「+」로 연결. 소제목은 ■ 대신 <strong>굵은 글씨</strong>. 다른 화면은 화면 ID 로 적어 바로가기. 버튼은 [ ], 문구는 \" \", 바뀌는 값은 % %. 컴포넌트는 한글(영문). 미확정은 (제안), 미정은 TBD. 상세 규칙은 화면정의서_작성규칙.md"
+  },
+  sources: {
+    policy: { label: "정책 문서", href: "#" },
+    rule: { label: "화면정의서 작성규칙", href: "./화면정의서_작성규칙.md" }
+  },
+  screens: [
+    { id: "SCR-XXX-001", name: "공지 목록", path: ["고객센터", "공지사항"], root: "[data-ss-screen=\"SCR-XXX-001\"]",
+      covers: [], skip: { "빈 상태": "SCR-XXX-002 에서 정의", "로딩": "공통 로딩 처리", "오류": "공통 오류 안내", "권한 없음": "누구나 볼 수 있는 화면" },
+      specs: [
+        { anno: "overview", title: "화면 개요", defs: [
+          { t: "등록된 공지를 최신순으로 보여 주는 화면" },
+          { t: "<strong>진입</strong> : 고객센터 메뉴의 [공지사항] [탭]" },
+          { t: "<strong>모바일 차이</strong>", subs: ["분류 탭 대신 [분류] 버튼 → SCR-XXX-004"] }
+        ] },
+        { n: 1, target: "1", anno: "box", title: "검색", defs: [
+          { t: "제목으로 검색 · 안내 문구 \"제목 검색\"" },
+          { kind: "table", head: ["조건", "[검색] 결과"], rows: [
+            ["맞는 공지 있음", "목록에 해당 공지만 표시"],
+            ["맞는 공지 없음", "검색 결과 없음 (SCR-XXX-002)"],
+            ["검색어 없음", "전체 목록 표시"]
+          ] }
+        ] },
+        { n: 2, target: "2", anno: "action", title: "분류", defs: [
+          { t: "기본값 : \"전체\"" },
+          { t: "분류 [탭] → 해당 분류의 공지만 표시" }
+        ] },
+        { n: 3, target: "3", anno: "flow", title: "공지 줄", flowTo: "SCR-XXX-003", defs: [
+          { t: "제목 · 등록일 표시. 긴 제목은 한 줄로 줄임" },
+          { t: "등록 후 7일 이내 → \"NEW\" 표시 (제안)" },
+          { t: "[탭] → 공지 상세 (SCR-XXX-003)" }
+        ] }
+      ]
+    },
+    { id: "SCR-XXX-002", name: "검색 결과 없음", path: ["고객센터", "공지사항", "검색 결과 없음"], root: "[data-ss-screen=\"SCR-XXX-002\"]",
+      covers: ["빈 상태"], skip: { "로딩": "공통 로딩 처리", "오류": "공통 오류 안내", "권한 없음": "누구나 볼 수 있는 화면" },
+      specs: [
+        { anno: "overview", title: "화면 개요", defs: [
+          { t: "검색어에 맞는 공지가 없을 때의 화면" },
+          { t: "<strong>진입</strong> : SCR-XXX-001 에서 검색 + 결과 0건" }
+        ] },
+        { n: 1, target: "1", anno: "state", title: "빈 상태 안내", defs: [
+          { t: "문구 : \"\"%검색어%\"에 맞는 공지가 없어요.\"" }
+        ] },
+        { n: 2, target: "2", anno: "flow", title: "전체 보기", flowTo: "SCR-XXX-001", defs: [
+          { t: "[탭] → 검색어 삭제 + 전체 목록 표시 (SCR-XXX-001)" }
+        ] }
+      ]
+    },
+    { id: "SCR-XXX-003", name: "공지 상세", path: ["고객센터", "공지사항", "공지 상세"], root: "[data-ss-screen=\"SCR-XXX-003\"]",
+      covers: [], skip: { "빈 상태": "공지가 있어야 열리는 화면", "로딩": "공통 로딩 처리", "오류": "공통 오류 안내", "권한 없음": "누구나 볼 수 있는 화면" },
+      specs: [
+        { anno: "overview", title: "화면 개요", defs: [
+          { t: "공지 1건의 내용을 보여 주는 화면" },
+          { t: "<strong>진입</strong> : SCR-XXX-001 의 공지 줄 [탭]" }
+        ] },
+        { n: 1, target: "1", anno: "flow", title: "목록으로", flowTo: "SCR-XXX-001", defs: [
+          { t: "[‹ 목록] [탭] → 보던 위치의 목록으로 복귀" }
+        ] },
+        { n: 2, target: "2", anno: "box", title: "공지 내용", defs: [
+          { t: "제목 · 분류 · 등록일 · 본문 순서" },
+          { t: "본문에 넣을 수 있는 파일 형식 : TBD" }
+        ] }
+      ]
+    },
+    { id: "SCR-XXX-004", name: "분류 선택 (모바일)", path: ["고객센터", "공지사항", "분류 선택"], root: "[data-ss-screen=\"SCR-XXX-004\"]",
+      covers: [], skip: { "빈 상태": "분류는 항상 있음", "로딩": "공통 로딩 처리", "오류": "공통 오류 안내", "권한 없음": "누구나 볼 수 있는 화면" },
+      specs: [
+        { anno: "overview", title: "화면 개요", defs: [
+          { t: "모바일에서만 쓰는 분류 선택 바텀 시트 (Bottom Sheet)" },
+          { t: "<strong>진입</strong> : SCR-XXX-001 의 [분류] [탭]" }
+        ] },
+        { n: 1, target: "1", anno: "action", title: "분류 목록", defs: [
+          { t: "하나만 선택 · 현재 분류가 선택된 상태로 열림" }
+        ] },
+        { n: 2, target: "2", anno: "flow", title: "적용", flowTo: "SCR-XXX-001", defs: [
+          { t: "[탭] → 시트 닫힘 + 선택한 분류의 목록 표시 (SCR-XXX-001)" }
+        ] }
+      ]
+    }
+  ]
+};
+</script>
+<script>
+/* 번호가 없는 항목(화면 개요)이 그림의 설명 표에 "undefined" 로 나오는 것을 막는다. 저장되는 설정에는 남지 않는다 */
+window['SCREENSPEC'].screens.forEach(c=>(c.specs||[]).forEach(p=>{ if(p.n===undefined) Object.defineProperty(p,'n',{value:'',writable:true,configurable:true,enumerable:false}); }));
+</script>
+<script src="https://sohyeon923.github.io/megastudy-screenspec/screenspec.js"></script>
+</body>
+</html>
