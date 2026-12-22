@@ -1,3 +1,4 @@
 # 이름이 _ 로 시작하는 파일도 웹에 공개한다
 include:
   - _screenspec-starter.html
+  - _SKILL.md
