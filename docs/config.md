@@ -79,6 +79,7 @@ type Device = { w: number, h: number }
 | `readonly` | boolean | `false` | `true`면 **고칠 수 없다** — 고칠 수 있는 표식도, 저장 경로도 만들지 않는다(숨김이 아니라 미생성). 남에게 넘기는 전달본이 고쳐지지 않게 할 때 |
 | `sources` | `{ 키: { label, href } }` | — | **출처 사전.** 정의 줄이 `ref: "키"` 로 가리키면 줄 끝에 각주 번호가 붙고, 화면 발치에 「출처」 목록이 선다. 아래 [출처 각주](#출처-각주-sources-ref) 참조 |
 | `save` | `{ write(blockText) }` | — | **저장을 호스트에 맡기는 훅.** 앱(Next.js·Vite 등)에 심어 `http`로 열었을 때 쓴다. 라이브러리가 바뀐 설정 블록 텍스트를 넘기고, 어디에 어떻게 쓸지는 호스트가 정한다. 안 달면 지금까지처럼 `file://`에서 파일을 골라 직접 쓴다. 아래 [저장을 호스트에](#저장을-호스트에-save) 참조 |
+| `review` | object | — | 메모처럼 **본문이 아닌 기록**을 문서와 함께 저장하는 자리. 라이브러리는 내용을 해석하지 않고, 되돌리기(⌘Z)에도 지금 값을 지킨다 |
 | `screen` | `Screen` | — | 화면이 하나일 때. `specs`와 짝 |
 | `specs` | `Spec[]` | `[]` | 화면이 하나일 때의 기능 설명 |
 | `screens` | `Screen[]` | — | 화면이 여럿일 때. 있으면 `screen`·`specs`는 무시된다 |
@@ -659,6 +660,7 @@ window.ScreenSpec.mode                      // "wrap" | "overlay" | "frame" | "o
 window.ScreenSpec.edit(true)                // 편집 모드 켜기·끄기 (readonly 면 아무 일도 안 한다)
 window.ScreenSpec.serialize()               // 지금 설정을 «window.SCREENSPEC = {…};» 텍스트로
 window.ScreenSpec.dirty()                   // 저장 안 된 변경이 있는가 (boolean)
+window.ScreenSpec.touch()                   // 설정을 코드로 고쳤음을 알림 → 저장 표시와 자동 저장이 이어진다
 window.ScreenSpec.exportImage({ markers, areas, major, head, table, layer, accent, scale })  // 화면을 PNG 로 내려받는다 (모든 모드)
 window.ScreenSpec.exportText({ markers, major, head, layer, depth })   // 설명을 { html, text } 로 돌려준다 — 컨플·노션에 붙일 글 (#108). depth: "brief" | "full"
 window.ScreenSpec.busy()   // 라이브러리가 «하고 있는 일» 의 수 (마커 자리잡기·화면 감지·누락 판정·배치 · 그림 굽는 중). 0 이면 가라앉은 것 — 시험이 고정 대기 대신 이것을 본다 (#112·#120)

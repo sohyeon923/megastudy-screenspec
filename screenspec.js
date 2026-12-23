@@ -4004,7 +4004,11 @@ ${HL_CSS}
       const from = back ? edUndoS : edRedoS, to = back ? edRedoS : edUndoS;
       if (!from.length) { edSay(back ? "되돌릴 것이 없습니다" : "다시 할 것이 없습니다"); return; }
       to.push(JSON.stringify(RAW));
-      adoptInto(RAW, JSON.parse(from.pop()));
+      /* review(메모·확인 요청)는 정의서 본문이 아니다 — 글을 되돌린다고 받은 메모까지 사라지면 안 된다 */
+      const rv = RAW.review;
+      const past = JSON.parse(from.pop());
+      if (rv === undefined) delete past.review; else past.review = JSON.parse(JSON.stringify(rv));
+      adoptInto(RAW, past);
       edTouched();
       render();
       edSay(back ? "되돌렸습니다" : "다시 했습니다");
@@ -5604,7 +5608,7 @@ ${HL_CSS}
       edDraftOffer();
     }
 
-    return { setCurrent, setScreen, ensureRoots, soloRoots, unwiredNow: () => !!current && unwired(current), current: () => current, placeMarkers, clearActive, render, edMount, setEdit, isDirty: () => edDirty, serialize: edBlockText, prMount, lyMount, exportImage, exportText: prText };
+    return { setCurrent, setScreen, ensureRoots, soloRoots, unwiredNow: () => !!current && unwired(current), current: () => current, placeMarkers, clearActive, render, edMount, setEdit, touch: edTouched, isDirty: () => edDirty, serialize: edBlockText, prMount, lyMount, exportImage, exportText: prText };
   }
 
   /* 설정 없이 스크립트만 붙인 상태 = 가장 흔한 첫 실수.
@@ -6216,7 +6220,7 @@ ${HL_CSS}
     requestAnimationFrame(foldFit); /* 도구가 붙은 뒤의 폭으로 다시 잰다 */
     core.edMount();
     core.lyMount();
-    window.ScreenSpec = { setScreen: core.setScreen, refresh: layout, current: () => core.current().id, mode: FRAME ? "frame" : "wrap", exportImage: core.exportImage, exportText: core.exportText, edit: core.setEdit, serialize: core.serialize, dirty: core.isDirty, busy: ssBusy };
+    window.ScreenSpec = { setScreen: core.setScreen, refresh: layout, current: () => core.current().id, mode: FRAME ? "frame" : "wrap", exportImage: core.exportImage, exportText: core.exportText, edit: core.setEdit, serialize: core.serialize, touch: core.touch, dirty: core.isDirty, busy: ssBusy };
     window.SpecLayer = window.ScreenSpec; /* 구명칭 호환 */
 
     core.setCurrent(SCREENS[0]);
@@ -6363,7 +6367,7 @@ ${HL_CSS}
     core.prMount(pill);
     core.edMount();
     core.lyMount();
-    window.ScreenSpec = { setScreen: core.setScreen, refresh: place, current: () => core.current().id, mode: "overlay", exportImage: core.exportImage, exportText: core.exportText, edit: core.setEdit, serialize: core.serialize, dirty: core.isDirty, busy: ssBusy };
+    window.ScreenSpec = { setScreen: core.setScreen, refresh: place, current: () => core.current().id, mode: "overlay", exportImage: core.exportImage, exportText: core.exportText, edit: core.setEdit, serialize: core.serialize, touch: core.touch, dirty: core.isDirty, busy: ssBusy };
     window.SpecLayer = window.ScreenSpec; /* 구명칭 호환 */
 
     core.setCurrent(SCREENS[0]);
